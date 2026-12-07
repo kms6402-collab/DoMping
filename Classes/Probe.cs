@@ -1363,6 +1363,22 @@ public class Probe : INotifyPropertyChanged
 	private void StopProbe(ProbeStatus status)
 	{
 		CancelSource.Cancel();
+		// DNS lookup, traceroute and service check results are what the user came for:
+		// stopping one (even half way through a trace) must leave its output on screen
+		// instead of hiding it with the IDLE state.
+		bool keepResult = Type == ProbeType.Dns || Type == ProbeType.Traceroute || Type == ProbeType.Service;
+		if (keepResult)
+		{
+			ShowFinishedResult = true;
+		}
+		if (keepResult && Type != ProbeType.Service && status == ProbeStatus.Inactive)
+		{
+			Application.Current?.Dispatcher.BeginInvoke((Action)delegate
+			{
+				AddHistory("");
+				AddHistory("■ Stopped");
+			});
+		}
 		Status = status;
 		IsActive = false;
 		Application.Current.Dispatcher.BeginInvoke((Action)delegate
